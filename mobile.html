@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12302e">
+<title>Suki POS (Mobile)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#eef3f1;--bar:#12302e;--surface:#fff;--ink:#12302e;--soft:#4e6764;--line:#cfdcd8;--accent:#c8431c;--paper:#fcfcf8}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1716;--bar:#050d0c;--surface:#132524;--ink:#e6f0ee;--soft:#9bb3ae;--line:#2b4441}}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:15px/1.4 "IBM Plex Sans",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:44px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);min-width:0}
+
+.app{height:100dvh;display:flex;flex-direction:column}
+header{flex:none;background:var(--bar);color:#e6f0ee;display:flex;align-items:center;gap:8px;padding:6px 12px;padding-top:calc(6px + env(safe-area-inset-top,0px));padding-left:calc(12px + env(safe-area-inset-left,0px));padding-right:calc(12px + env(safe-area-inset-right,0px))}
+.brand{font-weight:700;margin-right:auto;white-space:nowrap}
+nav{display:flex;gap:2px}
+nav button{background:none;border:0;color:#a7c2bd;min-height:44px;padding:0 10px;border-radius:8px}
+nav button[aria-selected="true"]{color:#fff;background:rgba(255,255,255,.14)}
+
+.view{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px}
+.sell{flex:1;min-height:0;display:flex}
+.shop{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+#search{flex:none}
+.chips{flex:none;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 14px;border-radius:999px;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:2px 2px 88px;align-content:start}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:4px;min-height:92px}
+.item:active:not(:disabled){transform:scale(.98)}
+.item:disabled{opacity:.45}
+.item b{font-weight:500;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.item small{color:var(--soft);font-size:12.5px}
+.item .p{margin-top:auto;font-weight:600;font-variant-numeric:tabular-nums;padding-top:4px}
+
+.cartbar{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:10px 16px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));background:var(--bar);color:#fff;border:0;text-align:left}
+#cartSum{font-weight:600;font-variant-numeric:tabular-nums}
+.cartbar span:last-child{font-weight:600;color:#ffb39a}
+
+.cart{position:fixed;inset:0;z-index:6;display:none;flex-direction:column;background:var(--bg)}
+.cart.open{display:flex}
+.cart-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--line);font-weight:600}
+.close{background:none;border:0;color:var(--ink);min-width:44px;min-height:44px;font-size:24px;line-height:1}
+.cart-body{flex:1;min-height:0;overflow:auto;padding:12px}
+.cart-foot{flex:none;display:grid;gap:10px;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+
+.paper{position:relative;background:var(--paper);color:#1b1b1b;padding:16px 16px 22px;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px;border-radius:3px 3px 0 0;box-shadow:0 12px 24px -16px rgba(0,0,0,.6)}
+.paper::after,.sheet::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:radial-gradient(circle at 8px 0,transparent 7px,var(--paper) 7.5px) 0 0/16px 8px repeat-x}
+.paper h2,.sheet h3{font-size:15px;margin:0 0 2px;text-align:center}
+.paper hr,.sheet hr{border:0;border-top:1px dashed #9a9a9a;margin:10px 0}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.row.big{font-size:16px;font-weight:600}
+.small{font-size:12px;color:#555}
+.c{text-align:center}
+.line{padding:8px 0;border-bottom:1px dotted #bbb}
+.line:last-child{border-bottom:0}
+.ctrl{display:inline-flex;align-items:center;gap:6px}
+.ctrl button{width:36px;height:36px;border:1px solid #999;background:#fff;border-radius:6px;font-size:18px;line-height:1;color:#1b1b1b}
+.link{background:none;border:0;padding:6px 0;color:var(--soft);text-decoration:underline;font-size:13px}
+.field{display:grid;gap:4px;font-size:13px;color:var(--soft)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg .chip{text-align:center;padding:8px 4px}
+.primary{width:100%;min-height:48px;background:var(--accent);color:#fff;border:0;border-radius:10px;font-weight:600;font-size:16px}
+.primary:disabled{opacity:.4}
+.ghost{width:100%;min-height:44px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px}
+.muted{color:var(--soft)}
+
+.form{display:grid;gap:8px;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.card .stock{display:flex;align-items:center;gap:10px}
+.card .stock input{width:90px;text-align:right}
+.card .stock .field{margin:0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--soft);font-size:13px}
+.num{font-variant-numeric:tabular-nums}
+
+.modal{position:fixed;inset:0;background:rgba(5,15,14,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;z-index:10}
+.sheet{position:relative;width:300px;max-width:100%;max-height:calc(100dvh - 110px);overflow:auto;background:var(--paper);color:#1b1b1b;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px;padding:18px;margin-bottom:8px;border-radius:3px 3px 0 0}
+.sheet::after{background:radial-gradient(circle at 8px 0,transparent 7px,var(--paper) 7.5px) 0 0/16px 8px repeat-x}
+.modal .primary{width:300px;max-width:100%}
+
+@media (orientation:landscape){
+  .cartbar{display:none}
+  .cart{position:static;display:flex;width:340px;flex:none;border-left:1px solid var(--line)}
+  .cart-head .close{display:none}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));padding-bottom:12px}
+  .form{grid-template-columns:2fr 1fr 1fr 1fr auto}
+  .form .primary{width:auto;padding:0 16px}
+  .stats{grid-template-columns:repeat(2,minmax(0,200px))}
+}
+@media (orientation:portrait){
+  .form .primary{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Suki POS</div>
+    <nav>
+      <button data-act="tab" data-tab="sell" aria-selected="true">Sell</button>
+      <button data-act="tab" data-tab="products" aria-selected="false">Items</button>
+      <button data-act="tab" data-tab="sales" aria-selected="false">Sales</button>
+    </nav>
+  </header>
+
+  <section id="tab-sell" class="view sell">
+    <div class="shop">
+      <input id="search" type="search" placeholder="Search items" aria-label="Search items">
+      <div id="cats" class="chips"></div>
+      <div id="grid" class="grid"></div>
+    </div>
+
+    <aside id="cart" class="cart">
+      <div class="cart-head">
+        <span>Current sale <span id="rno" class="muted"></span></span>
+        <button class="close" data-act="closecart" aria-label="Close sale">×</button>
+      </div>
+      <div class="cart-body">
+        <div class="paper">
+          <h2>Suki Store</h2>
+          <hr>
+          <div id="lines"></div>
+          <hr>
+          <div id="totals"></div>
+        </div>
+      </div>
+      <div id="pay" class="cart-foot"></div>
+    </aside>
+  </section>
+
+  <section id="tab-products" class="view" hidden>
+    <form id="addForm" class="form">
+      <input name="name" placeholder="Item name" required aria-label="Item name">
+      <input name="cat" value="Pantry" placeholder="Category" aria-label="Category">
+      <input name="price" type="number" min="1" step="0.01" placeholder="Price (₱)" required aria-label="Price">
+      <input name="stock" type="number" min="0" step="1" placeholder="Stock" required aria-label="Stock">
+      <button class="primary">Add item</button>
+    </form>
+    <div id="plist"></div>
+  </section>
+
+  <section id="tab-sales" class="view" hidden>
+    <div class="stats">
+      <div class="stat"><b id="sCount">0</b><span>Sales today</span></div>
+      <div class="stat"><b id="sTotal">₱0.00</b><span>Total today</span></div>
+    </div>
+    <div id="slist"></div>
+  </section>
+</div>
+
+<button id="cartbar" class="cartbar" data-act="opencart">
+  <span id="cartSum">Empty sale</span>
+  <span>View sale</span>
+</button>
+
+<div id="modal" class="modal" hidden>
+  <div id="sheet" class="sheet"></div>
+  <button class="primary" data-act="close">Close receipt</button>
+</div>
+
+<script>
+const KEY = 'suki-pos-v1';
+const $ = id => document.getElementById(id);
+const r2 = n => Math.round(n * 100) / 100;
+const peso = n => '₱' + r2(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const when = iso => new Date(iso).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' });
+
+const seed = () => ({
+  products: [
+    { id: 1, name: 'Pandesal (piece)', cat: 'Bakery', price: 5, stock: 100 },
+    { id: 2, name: 'Loaf bread 400 g', cat: 'Bakery', price: 55, stock: 20 },
+    { id: 3, name: 'Iced coffee sachet', cat: 'Drinks', price: 12, stock: 60 },
+    { id: 4, name: 'Bottled water 500 mL', cat: 'Drinks', price: 20, stock: 48 },
+    { id: 5, name: 'Soft drink 355 mL', cat: 'Drinks', price: 35, stock: 36 },
+    { id: 6, name: 'Instant noodles', cat: 'Pantry', price: 18, stock: 40 },
+    { id: 7, name: 'Canned sardines 155 g', cat: 'Pantry', price: 28, stock: 30 },
+    { id: 8, name: 'Egg (per piece)', cat: 'Pantry', price: 9, stock: 90 },
+    { id: 9, name: 'Cooking oil 1 L', cat: 'Pantry', price: 120, stock: 12 },
+    { id: 10, name: 'Bar soap', cat: 'Household', price: 25, stock: 24 }
+  ],
+  sales: [], nextNo: 1001, nextId: 11
+});
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { S = seed(); }
+
+let cart = [], tab = 'sell', cat = 'All', q = '', method = 'Cash', disc = 0, tendered = '';
+
+const prod = id => S.products.find(p => p.id === id);
+const inCart = id => (cart.find(c => c.id === id) || { qty: 0 }).qty;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+function totals() {
+  const sub = r2(cart.reduce((s, c) => s + c.qty * prod(c.id).price, 0));
+  const d = r2(sub * disc / 100);
+  const total = r2(sub - d);
+  return { sub, d, total, vat: r2(total - total / 1.12) };
+}
+function canCheckout(t) {
+  return cart.length > 0 && (method !== 'Cash' || (tendered !== '' && +tendered >= t.total));
+}
+
+function renderCats() {
+  const cats = ['All', ...new Set(S.products.map(p => p.cat))];
+  $('cats').innerHTML = cats.map(c => `<button class="chip" aria-pressed="${c === cat}" data-act="cat" data-v="${esc(c)}">${esc(c)}</button>`).join('');
+}
+function renderGrid() {
+  const term = q.trim().toLowerCase();
+  const list = S.products.filter(p => (cat === 'All' || p.cat === cat) && p.name.toLowerCase().includes(term));
+  $('grid').innerHTML = list.length ? list.map(p => {
+    const left = p.stock - inCart(p.id);
+    return `<button class="item" data-act="add" data-id="${p.id}" ${left <= 0 ? 'disabled' : ''}><b>${esc(p.name)}</b><small>${left > 0 ? left + ' left' : 'Out of stock'}</small><span class="p">${peso(p.price)}</span></button>`;
+  }).join('') : '<p class="muted">No items match. Try another search, or add one under Items.</p>';
+}
+function renderTicket() {
+  $('rno').textContent = '#' + S.nextNo;
+  const n = cart.reduce((a, c) => a + c.qty, 0);
+  $('cartSum').textContent = n ? `${n} item${n > 1 ? 's' : ''} · ${peso(totals().total)}` : 'Empty sale';
+  $('lines').innerHTML = cart.length ? cart.map(c => {
+    const p = prod(c.id);
+    return `<div class="line"><div class="row"><span>${esc(p.name)}</span><span>${peso(c.qty * p.price)}</span></div><div class="row"><span class="ctrl"><button data-act="dec" data-id="${c.id}" aria-label="Decrease quantity">−</button>${c.qty} × ${peso(p.price)}<button data-act="inc" data-id="${c.id}" aria-label="Increase quantity">+</button></span><button class="link" data-act="rm" data-id="${c.id}">Remove</button></div></div>`;
+  }).join('') : '<p class="muted c">No items yet. Tap an item to add it.</p>';
+  renderPay();
+  renderTotals();
+}
+function renderPay() {
+  $('pay').innerHTML = `
+    <label class="field">Discount (%)<input id="disc" type="number" min="0" max="100" step="1" value="${disc}"></label>
+    <div class="seg" role="group" aria-label="Payment method">${['Cash', 'E-wallet', 'Card'].map(m => `<button class="chip" aria-pressed="${m === method}" data-act="method" data-v="${m}">${m}</button>`).join('')}</div>
+    ${method === 'Cash'
+      ? `<label class="field">Cash received<input id="cash" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${tendered}"></label>`
+      : `<p class="muted small">Confirm the ${method} payment on your device, then complete the sale.</p>`}
+    <button id="checkout" class="primary" data-act="checkout">Complete sale</button>
+    <button class="ghost" data-act="clear">Clear sale</button>`;
+}
+function renderTotals() {
+  const t = totals();
+  const diff = r2((+tendered || 0) - t.total);
+  $('totals').innerHTML = `<div class="row"><span>Subtotal</span><span>${peso(t.sub)}</span></div>
+    ${disc ? `<div class="row"><span>Discount (${disc}%)</span><span>−${peso(t.d)}</span></div>` : ''}
+    <div class="row big"><span>Total</span><span>${peso(t.total)}</span></div>
+    <div class="row small"><span>VAT included (12%)</span><span>${peso(t.vat)}</span></div>
+    ${method === 'Cash' && tendered !== '' ? `<div class="row"><span>${diff < 0 ? 'Still needed' : 'Change'}</span><span>${peso(Math.abs(diff))}</span></div>` : ''}`;
+  const b = $('checkout');
+  if (b) b.disabled = !canCheckout(t);
+}
+function renderProducts() {
+  $('plist').innerHTML = S.products.length ? S.products.map(p => `<div class="card"><div><b>${esc(p.name)}</b><div class="muted small">${esc(p.cat)} · ${peso(p.price)}</div></div><div class="stock"><label class="field">Stock<input type="number" min="0" step="1" value="${p.stock}" data-stock="${p.id}"></label><button class="link" data-act="del" data-id="${p.id}">Remove</button></div></div>`).join('') : '<p class="muted">No items yet.</p>';
+}
+function renderSales() {
+  const today = new Date().toDateString();
+  const todays = S.sales.filter(s => new Date(s.at).toDateString() === today);
+  $('sCount').textContent = todays.length;
+  $('sTotal').textContent = peso(todays.reduce((a, s) => a + s.total, 0));
+  $('slist').innerHTML = S.sales.length ? S.sales.slice(0, 50).map(s => `<div class="card"><div><b>#${s.no}</b> <span class="num">${peso(s.total)}</span><div class="muted small">${when(s.at)} · ${s.method}</div></div><button class="link" data-act="view" data-no="${s.no}">View</button></div>`).join('') : '<p class="muted">No sales yet. Completed sales appear here.</p>';
+}
+function renderAll() {
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  ['sell', 'products', 'sales'].forEach(t => $('tab-' + t).hidden = t !== tab);
+  renderCats(); renderGrid(); renderTicket(); renderProducts(); renderSales();
+}
+function receiptHTML(s) {
+  const lines = s.items.map(i => `<div class="row"><span>${i.qty} × ${esc(i.name)}</span><span>${peso(i.amount)}</span></div>`).join('');
+  return `<h3>Suki Store</h3>
+    <p class="c small">Sales receipt<br>No. ${s.no}<br>${when(s.at)}</p>
+    <hr>${lines}<hr>
+    <div class="row"><span>Subtotal</span><span>${peso(s.sub)}</span></div>
+    ${s.d ? `<div class="row"><span>Discount (${s.disc}%)</span><span>−${peso(s.d)}</span></div>` : ''}
+    <div class="row big"><span>Total</span><span>${peso(s.total)}</span></div>
+    <div class="row small"><span>VAT included (12%)</span><span>${peso(s.vat)}</span></div>
+    <hr>
+    <div class="row"><span>Paid by</span><span>${s.method}</span></div>
+    ${s.method === 'Cash' ? `<div class="row"><span>Cash</span><span>${peso(s.tendered)}</span></div><div class="row"><span>Change</span><span>${peso(s.change)}</span></div>` : ''}
+    <p class="c" style="margin-top:14px">Thank you, suki!<br><span class="small">Demo receipt. Not an official BIR invoice.</span></p>`;
+}
+function showReceipt(s) { $('sheet').innerHTML = receiptHTML(s); $('modal').hidden = false; }
+
+function checkout() {
+  const t = totals();
+  if (!canCheckout(t)) return;
+  const cash = method === 'Cash';
+  const sale = {
+    no: S.nextNo++, at: new Date().toISOString(), method,
+    items: cart.map(c => { const p = prod(c.id); return { name: p.name, qty: c.qty, amount: r2(c.qty * p.price) }; }),
+    sub: t.sub, disc, d: t.d, total: t.total, vat: t.vat,
+    tendered: cash ? r2(+tendered) : null,
+    change: cash ? r2(+tendered - t.total) : null
+  };
+  cart.forEach(c => { prod(c.id).stock -= c.qty; });
+  S.sales.unshift(sale);
+  save();
+  cart = []; disc = 0; tendered = '';
+  $('cart').classList.remove('open');
+  renderAll();
+  showReceipt(sale);
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const a = el.dataset.act, id = +el.dataset.id, v = el.dataset.v;
+  if (a === 'tab') { tab = el.dataset.tab; renderAll(); }
+  else if (a === 'opencart') $('cart').classList.add('open');
+  else if (a === 'closecart') $('cart').classList.remove('open');
+  else if (a === 'cat') { cat = v; renderCats(); renderGrid(); }
+  else if (a === 'add') {
+    if (prod(id).stock - inCart(id) > 0) {
+      const c = cart.find(x => x.id === id);
+      if (c) c.qty++; else cart.push({ id, qty: 1 });
+      renderGrid(); renderTicket();
+    }
+  }
+  else if (a === 'inc' || a === 'dec') {
+    const c = cart.find(x => x.id === id);
+    if (c) {
+      if (a === 'inc' && prod(id).stock - inCart(id) > 0) c.qty++;
+      if (a === 'dec') c.qty--;
+      cart = cart.filter(x => x.qty > 0);
+      renderGrid(); renderTicket();
+    }
+  }
+  else if (a === 'rm') { cart = cart.filter(c => c.id !== id); renderGrid(); renderTicket(); }
+  else if (a === 'method') { method = v; renderPay(); renderTotals(); }
+  else if (a === 'checkout') checkout();
+  else if (a === 'clear') { cart = []; disc = 0; tendered = ''; renderGrid(); renderTicket(); }
+  else if (a === 'view') { const s = S.sales.find(x => x.no === +el.dataset.no); if (s) showReceipt(s); }
+  else if (a === 'del') {
+    S.products = S.products.filter(p => p.id !== id);
+    cart = cart.filter(c => c.id !== id);
+    save(); renderAll();
+  }
+  else if (a === 'close') $('modal').hidden = true;
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'search') { q = t.value; renderGrid(); }
+  else if (t.id === 'disc') { disc = Math.min(100, Math.max(0, Math.floor(+t.value || 0))); renderTotals(); }
+  else if (t.id === 'cash') { tendered = t.value; renderTotals(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.stock) {
+    const p = prod(+t.dataset.stock);
+    p.stock = Math.max(0, Math.floor(+t.value || 0));
+    save(); renderGrid();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { $('modal').hidden = true; $('cart').classList.remove('open'); }
+});
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const name = String(f.get('name')).trim(), price = +f.get('price'), stock = +f.get('stock');
+  if (!name || !(price > 0) || stock < 0) return;
+  S.products.push({ id: S.nextId++, name, cat: String(f.get('cat')).trim() || 'General', price: r2(price), stock: Math.floor(stock) });
+  save();
+  e.target.reset();
+  renderAll();
+});
+
+renderAll();
+</script>
+</body>
+</html>
