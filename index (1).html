@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Suki POS</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="brand">Suki POS</div>
+  <nav>
+    <button data-act="tab" data-tab="sell" aria-selected="true">Sell</button>
+    <button data-act="tab" data-tab="products" aria-selected="false">Products</button>
+    <button data-act="tab" data-tab="sales" aria-selected="false">Sales</button>
+  </nav>
+</header>
+
+<main>
+  <section id="tab-sell" class="sell">
+    <div>
+      <input id="search" type="search" placeholder="Search items" aria-label="Search items">
+      <div id="cats" class="chips"></div>
+      <div id="grid" class="grid"></div>
+    </div>
+    <aside class="ticket">
+      <div class="paper">
+        <h2>Suki Store</h2>
+        <div class="sub small">Sale <span id="rno"></span></div>
+        <hr>
+        <div id="lines"></div>
+        <hr>
+        <div id="totals"></div>
+      </div>
+      <div id="pay" class="pay"></div>
+    </aside>
+  </section>
+
+  <section id="tab-products" hidden>
+    <form id="addForm" class="form">
+      <input name="name" placeholder="Item name" required aria-label="Item name">
+      <input name="cat" value="Pantry" placeholder="Category" aria-label="Category">
+      <input name="price" type="number" min="1" step="0.01" placeholder="Price (₱)" required aria-label="Price">
+      <input name="stock" type="number" min="0" step="1" placeholder="Stock" required aria-label="Stock">
+      <button class="primary" style="width:auto">Add item</button>
+    </form>
+    <table>
+      <thead><tr><th>Item</th><th>Category</th><th class="n">Price</th><th class="n">Stock</th><th class="n"></th></tr></thead>
+      <tbody id="plist"></tbody>
+    </table>
+  </section>
+
+  <section id="tab-sales" hidden>
+    <div class="stats">
+      <div class="stat"><b id="sCount">0</b><span>Sales today</span></div>
+      <div class="stat"><b id="sTotal">₱0.00</b><span>Total sales today</span></div>
+    </div>
+    <table>
+      <thead><tr><th>Receipt</th><th>Date</th><th>Items</th><th>Paid by</th><th class="n">Total</th><th class="n"></th></tr></thead>
+      <tbody id="slist"></tbody>
+    </table>
+  </section>
+</main>
+
+<div id="modal" class="modal" hidden>
+  <div id="sheet" class="sheet"></div>
+  <div class="modal-actions"><button class="primary" data-act="close">Close receipt</button></div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
